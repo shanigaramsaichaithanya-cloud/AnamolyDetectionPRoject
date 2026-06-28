@@ -1,0 +1,65 @@
+aws:
+  region: us-east-1
+  s3_bucket: your-bucket-name
+  s3_prefix: financial-anomaly
+  sagemaker_role: arn:aws:iam::YOUR_ACCOUNT:role/SageMakerExecutionRole
+
+data:
+  raw_path: s3://your-bucket/raw/transactions/
+  processed_path: s3://your-bucket/processed/features/
+  schema_version: v2
+  daily_record_estimate: 50_000_000
+
+spark:
+  app_name: FinancialAnomalyDetection
+  master: yarn
+  executor_memory: 8g
+  executor_cores: 4
+  num_executors: 20
+  driver_memory: 4g
+
+mlflow:
+  tracking_uri: http://your-mlflow-server:5000
+  experiment_name: financial-anomaly-detection
+  registry_uri: arn:aws:sagemaker:us-east-1:YOUR_ACCOUNT:mlflow-tracking-server/YOUR_SERVER
+
+models:
+  variants:
+    - fraud_high_value
+    - fraud_velocity
+    - fraud_geo_anomaly
+    - fraud_behavioral
+    - fraud_account_takeover
+    - fraud_synthetic_identity
+  xgboost:
+    n_estimators: 500
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    scale_pos_weight: 10   # handles class imbalance
+    eval_metric: aucpr
+    early_stopping_rounds: 50
+    tree_method: hist
+  threshold: 0.5
+  retrain_schedule: "0 2 * * 1"  # every Monday 2 AM
+
+sagemaker:
+  instance_type: ml.m5.2xlarge
+  endpoint_name: financial-anomaly-detector
+  min_capacity: 2
+  max_capacity: 20
+  target_invocations: 1000
+
+airflow:
+  dag_owner: data-engineering
+  retries: 3
+  retry_delay_minutes: 5
+  email_on_failure: true
+  alert_email: your-team@company.com
+
+features:
+  velocity_windows: [1, 6, 24]   # hours
+  geo_radius_km: 500
+  behavioral_lookback_days: 30
+  high_value_threshold: 10000

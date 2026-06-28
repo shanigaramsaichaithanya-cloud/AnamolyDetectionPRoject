@@ -1,0 +1,21 @@
+FROM python:3.10-slim
+
+# Install Java for PySpark
+RUN apt-get update && apt-get install -y \
+    openjdk-11-jdk-headless \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+ENV PYSPARK_PYTHON=python3
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+ENV PYTHONPATH=/app
+
+ENTRYPOINT ["python", "src/models/trainer.py"]
